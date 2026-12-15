@@ -67,21 +67,7 @@
             position: relative;
         }
 
-        .stato {
-            grid-area: status;
-            position: relative;
-            z-index: 6;
-            font-size: 0.9rem;
-            font-weight: 600;
-            min-height: 1.2rem;
-            margin: 10px 12px 12px;
-            color: #ffffff;
-            text-shadow: 0 2px 8px rgba(0,0,0,0.85);
-            pointer-events: none;
-            align-self: end;
-        }
-        .stato:empty { display: none; }
-        .stato[hidden] { display: none !important; }
+        .stato { display: none !important; }
 
         .buttons {
             display: flex;
@@ -119,19 +105,7 @@
         .btn.scatta { background: #c0392b; border-color: #c0392b; color: #ffffff; }
         .btn.scatta:hover { background: #96281b; border-color: #96281b; color: #ffffff; }
 
-        .hint-camera {
-            grid-area: hint;
-            position: relative;
-            z-index: 6;
-            margin: 8px 8px 0;
-            text-align: center;
-            font-weight: 700;
-            color: #ffffff;
-            text-shadow: 0 2px 6px rgba(0,0,0,0.85);
-            animation: dissolvenza 2.4s ease-in-out infinite;
-            align-self: start;
-            pointer-events: none;
-        }
+        .hint-camera { display: none !important; }
 
         .hint-camera[hidden] { display: none; }
 
@@ -149,15 +123,12 @@
             overflow: hidden;
             display: grid;
             grid-template-columns: 72px 1fr 72px;
-            grid-template-rows: auto auto 1fr auto auto auto auto;
+            grid-template-rows: auto 1fr auto auto;
             grid-template-areas:
                 "share title ."
-                ". hint ."
                 ". . ."
-                "comment comment comment"
                 "actions actions actions"
-                "coords coords coords"
-                "status status status";
+                "coords coords coords";
             align-items: start;
         }
 
@@ -168,10 +139,11 @@
         .camera-buttons {
             grid-area: actions;
             position: relative;
-            left: auto; right: auto; bottom: auto;
             margin: 10px 12px 0;
             z-index: 6;
             align-self: end;
+            justify-self: center;
+            width: auto;
             flex-wrap: wrap;
         }
 
@@ -248,6 +220,8 @@
             text-shadow: 0 2px 10px rgba(0,0,0,0.85);
             pointer-events: none;
             align-self: start;
+            justify-self: center;
+            width: 100%;
         }
 
         .condividi-overlay {
@@ -277,30 +251,8 @@
         .condividi-overlay .btn svg { width: 24px; height: 24px; }
         .condividi-overlay .btn:hover { background: #1e4a2a; color: #ffffff; }
 
-        .commento-overlay {
-            grid-area: comment;
-            position: relative;
-            z-index: 6;
-            width: auto;
-            min-height: 72px;
-            max-height: 22vh;
-            padding: 8px 10px;
-            margin: 10px 18px 0;
-            border: 0;
-            border-bottom: 2px solid rgba(255,255,255,0.75);
-            border-radius: 0;
-            font-family: 'Josefin Sans', sans-serif;
-            font-size: 1.35rem;
-            line-height: 1.25;
-            font-weight: 600;
-            color: #ffffff;
-            background: transparent;
-            text-shadow: 0 2px 8px rgba(0,0,0,0.9);
-            resize: none;
-            outline: none;
-            overflow: auto;
-            align-self: end;
-        }
+        .camera-box.foto-fatta .commento-overlay { display: none !important; }
+        .commento-overlay::placeholder { color: rgba(255,255,255,0.85); text-align: center; }
         .commento-overlay::placeholder { color: rgba(255,255,255,0.8); }
         .commento-overlay[hidden] { display: none; }
 
@@ -356,10 +308,8 @@
             .camera-box { min-height: calc(100vh - 96px); grid-template-columns: 60px 1fr 12px; }
             .btn { font-size: 0.8rem; padding: 0.55rem 0.6rem; }
             .titolo-overlay { font-size: 1.1rem; margin: 16px 0 0; }
-            .hint-camera { margin-top: 6px; font-size: 0.9rem; }
-            .commento-overlay { font-size: 1.05rem; margin: 8px 12px 0; }
+            .commento-overlay { font-size: 1.05rem; width: calc(100% - 24px); margin: 8px auto 0; }
             .camera-buttons { margin: 8px 10px 0; }
-            .stato { margin: 8px 10px 10px; font-size: 0.82rem; }
             .coord-manuali { margin: 8px 10px 10px; }
         }
     </style>
@@ -371,7 +321,7 @@
 
     <div class="container">
         <div class="camera-box" id="cameraBox">
-            <div class="camera-vista" id="cameraVista" hidden>
+            <div class="camera-vista" id="cameraVista" hidden onclick="scatta()" style="cursor:pointer;">
                 <div class="camera-frame">
                     <video id="video" autoplay playsinline muted></video>
                     <div class="guida-centro"></div>
@@ -398,19 +348,16 @@
 
             <textarea id="commento" class="commento-overlay" placeholder="Scrivi qui il commento..." oninput="generaFrame()" hidden></textarea>
 
-            <p class="hint-camera" id="hintCamera" hidden>tieni il soggetto al centro dell'immagine</p>
-            <div class="buttons camera-buttons">
-                <button type="button" class="btn" id="btnCamera" onclick="gestisciFotocamera()">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
-                    <span id="etichettaCamera">FOTOCAMERA</span>
+            <div class="buttons camera-buttons" id="cameraButtons">
+                <button type="button" class="btn" id="btnCamera" onclick="gestisciFotocamera()" aria-label="Fotocamera" title="Fotocamera">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
                 </button>
-                <button type="button" class="btn" id="btnPosizione" onclick="richiediPosizione(true)">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
-                    <span id="etichettaPosizione">POSIZIONE</span>
+                <button type="button" class="btn" id="btnPosizione" onclick="richiediPosizione(true)" aria-label="Posizione" title="Posizione">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
                 </button>
             </div>
 
-            <p class="stato" id="stato">Posizione: richiesta in corso...</p>
+            <p class="stato" id="stato" hidden></p>
             <div class="coord-manuali" id="coordManuali" hidden>
                 <input type="number" step="any" id="latInput" placeholder="latitudine">
                 <input type="number" step="any" id="lonInput" placeholder="longitudine">
@@ -489,9 +436,8 @@
         }
 
         function richiediPosizione(manuale = false) {
-            if (manuale) document.getElementById('etichettaPosizione').textContent = 'AGGIORNA';
-            stato.hidden = false;
-            stato.textContent = 'Posizione: richiesta in corso...';
+            stato.hidden = true;
+            stato.textContent = '';
             document.getElementById('coordManuali').hidden = true;
             if (!navigator.geolocation) {
                 errorePosizione();
@@ -501,8 +447,8 @@
                 pos => {
                     lat = pos.coords.latitude;
                     lon = pos.coords.longitude;
-                    stato.hidden = false;
-                    stato.textContent = `Posizione: ${lat.toFixed(6)}, ${lon.toFixed(6)} (precisione ${Math.round(pos.coords.accuracy)} m)`;
+                    stato.hidden = true;
+                    stato.textContent = '';
                     document.getElementById('coordManuali').hidden = true;
                     mappaCache = null;
                     generaFrame();
@@ -524,8 +470,8 @@
             if (isNaN(nLat) || isNaN(nLon)) return;
             lat = nLat;
             lon = nLon;
-            stato.hidden = false;
-            stato.textContent = `Posizione impostata: ${lat.toFixed(6)}, ${lon.toFixed(6)}`;
+            stato.hidden = true;
+            stato.textContent = '';
             document.getElementById('coordManuali').hidden = true;
             mappaCache = null;
             generaFrame();
@@ -538,7 +484,6 @@
 
         async function avviaCamera() {
             if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-                stato.textContent = 'Fotocamera non supportata su questo dispositivo o browser.';
                 return;
             }
             try {
@@ -546,14 +491,13 @@
                 video.srcObject = stream;
                 document.getElementById('cameraVista').hidden = false;
                 document.getElementById('cameraBox').classList.add('attiva');
-                document.getElementById('etichettaCamera').textContent = 'SCATTA';
-                document.getElementById('btnCamera').classList.add('scatta');
-                document.getElementById('hintCamera').hidden = false;
+                document.getElementById('cameraButtons').hidden = true;
                 document.getElementById('commento').hidden = true;
                 document.getElementById('condividiOverlay').hidden = true;
-                stato.textContent = 'Fotocamera attiva: inquadra e premi SCATTA.';
+                stato.hidden = true;
+                stato.textContent = '';
             } catch (e) {
-                stato.textContent = 'Permesso fotocamera negato o fotocamera non disponibile.';
+                // permesso negato o fotocamera non disponibile: mantieni i pulsanti visibili
             }
         }
 
@@ -565,9 +509,7 @@
             document.getElementById('cameraVista').hidden = true;
             document.getElementById('cameraBox').classList.remove('attiva');
             video.srcObject = null;
-            document.getElementById('etichettaCamera').textContent = 'FOTOCAMERA';
-            document.getElementById('btnCamera').classList.remove('scatta');
-            document.getElementById('hintCamera').hidden = true;
+            document.getElementById('cameraButtons').hidden = true;
         }
 
         function scatta() {
@@ -580,6 +522,8 @@
             oraScatto = new Date();
             fermaCamera();
             document.getElementById('cameraVista').hidden = true;
+            const commento = prompt('Scrivi un commento (opzionale):', document.getElementById('commento').value || '');
+            if (commento !== null) document.getElementById('commento').value = commento.trim();
             generaFrame();
         }
 
@@ -754,90 +698,85 @@
                 document.getElementById('anteprimaBox').hidden = true;
                 document.getElementById('condividiOverlay').hidden = true;
                 document.getElementById('commento').hidden = true;
+                document.getElementById('cameraBox').classList.remove('foto-fatta');
                 fotoBlob = null;
                 return;
             }
 
-            const P = 24;
-            const W = 1200;
-            const H = Math.round(W * 5 / 4);
-            const INFO = 500;
-            const drawW = W - 2 * P;
-            const drawH = H - 2 * P - INFO;
+            // stessa proporzione della foto/fotocamera
+            const W = fotoOriginale.width;
+            const H = fotoOriginale.height;
+            const P = Math.max(16, Math.round(W * 0.02));
+            const INFO = Math.max(180, Math.round(H * 0.28));
 
             const out = document.createElement('canvas');
             out.width = W;
             out.height = H;
             const ctx = out.getContext('2d');
 
-            ctx.fillStyle = '#2c603d';
-            ctx.fillRect(0, 0, W, H);
+            ctx.drawImage(fotoOriginale, 0, 0, W, H);
 
-            // Ritaglio la foto per coprire l'area senza deformarla
-            const scala = Math.max(drawW / fotoOriginale.width, drawH / fotoOriginale.height);
-            const sw = drawW / scala;
-            const sh = drawH / scala;
-            const sx = (fotoOriginale.width - sw) / 2;
-            const sy = (fotoOriginale.height - sh) / 2;
-            ctx.drawImage(fotoOriginale, sx, sy, sw, sh, P, P, drawW, drawH);
+            const infoY = H - INFO;
+            ctx.fillStyle = 'rgba(30,74,42,0.72)';
+            ctx.fillRect(0, infoY, W, INFO);
 
-            const infoY = P + drawH;
-            ctx.fillStyle = 'rgba(30,74,42,0.7)';
-            ctx.fillRect(P, infoY, drawW, INFO);
-
+            const mapSize = Math.max(120, Math.min(MAP_SIZE, INFO - P * 2));
             const mappa = await creaMappa();
-            const mx = P + 20;
-            const my = infoY + (INFO - MAP_SIZE) / 2;
-            ctx.drawImage(mappa, mx, my, MAP_SIZE, MAP_SIZE);
+            const mx = P;
+            const my = infoY + Math.round((INFO - mapSize) / 2);
+            ctx.drawImage(mappa, mx, my, mapSize, mapSize);
             ctx.strokeStyle = '#a4bb5b';
-            ctx.lineWidth = 3;
-            ctx.strokeRect(mx, my, MAP_SIZE, MAP_SIZE);
+            ctx.lineWidth = Math.max(2, Math.round(W * 0.003));
+            ctx.strokeRect(mx, my, mapSize, mapSize);
 
-            const tx = mx + MAP_SIZE + 28;
-            const qrSize = 150;
-            const gapQr = 24;
-            const maxTextW = W - P - tx - qrSize - gapQr;
-            const commento = document.getElementById('commento').value.trim() || '(nessun commento)';
+            const qrSize = Math.max(90, Math.min(160, Math.round(INFO * 0.38)));
+            const gapQr = P;
+            const tx = mx + mapSize + P;
+            const maxTextW = Math.max(80, W - tx - qrSize - gapQr - P);
+            const commento = (document.getElementById('commento').value || '').trim() || '(nessun commento)';
             const data = (oraScatto || new Date()).toLocaleDateString('it-IT');
             const indirizzo = await ottieniIndirizzo();
 
             ctx.textAlign = 'left';
             ctx.fillStyle = '#ffffff';
-            ctx.font = '700 42px "Josefin Sans", sans-serif';
+            ctx.font = `700 ${Math.max(20, Math.round(W * 0.038))}px "Josefin Sans", sans-serif`;
+            const lineH = Math.max(24, Math.round(W * 0.046));
             const righeTutte = righeTesto(ctx, commento, maxTextW);
-            const righe = righeTutte.slice(0, 4);
-            const commentoY = infoY + 75;
+            const righe = righeTutte.slice(0, 3);
+            const commentoY = infoY + P + lineH;
             righe.forEach((riga, i) => {
-                ctx.fillText(riga, tx, commentoY + i * 50);
+                ctx.fillText(riga, tx, commentoY + i * lineH);
             });
-            if (righeTutte.length > 4) {
-                ctx.fillText('…', tx + ctx.measureText(righe[3]).width + 4, commentoY + 3 * 50);
+            if (righeTutte.length > 3) {
+                ctx.fillText('…', tx + ctx.measureText(righe[2]).width + 8, commentoY + 2 * lineH);
             }
 
             ctx.fillStyle = '#d4e68a';
-            ctx.font = '600 28px "Josefin Sans", sans-serif';
+            ctx.font = `600 ${Math.max(14, Math.round(W * 0.024))}px "Josefin Sans", sans-serif`;
             const rigaInd1 = (indirizzo && indirizzo.riga1) ? indirizzo.riga1 : 'Indirizzo non disponibile';
             const rigaInd2 = (indirizzo && indirizzo.riga2) ? indirizzo.riga2 : (lat !== null ? `${lat.toFixed(5)}, ${lon.toFixed(5)}` : '');
+            const addrY = infoY + INFO - Math.round(INFO * 0.30);
             const ind1 = righeTesto(ctx, rigaInd1, maxTextW).slice(0, 1)[0] || rigaInd1;
-            ctx.fillText(ind1, tx, infoY + 320);
+            ctx.fillText(ind1, tx, addrY);
             const ind2 = rigaInd2 ? (righeTesto(ctx, rigaInd2, maxTextW).slice(0, 1)[0] || rigaInd2) : '';
-            if (ind2) ctx.fillText(ind2, tx, infoY + 355);
+            if (ind2) ctx.fillText(ind2, tx, addrY + Math.max(18, Math.round(W * 0.03)));
+
             ctx.fillStyle = '#ffffff';
-            ctx.font = 'italic 400 22px "Josefin Sans", sans-serif';
+            ctx.font = `italic 400 ${Math.max(12, Math.round(W * 0.018))}px "Josefin Sans", sans-serif`;
             ctx.textAlign = 'right';
-            ctx.fillText('(approssimato)', W - P - 20, infoY + 355);
+            ctx.fillText('(approssimato)', W - P, addrY + Math.max(18, Math.round(W * 0.03)));
             ctx.textAlign = 'left';
 
             ctx.fillStyle = '#d4e68a';
-            ctx.font = '700 34px "Josefin Sans", sans-serif';
-            ctx.fillText(data, tx, infoY + 430);
+            ctx.font = `700 ${Math.max(16, Math.round(W * 0.028))}px "Josefin Sans", sans-serif`;
+            ctx.fillText(data, tx, infoY + INFO - P);
 
             const qr = await creaQrCode();
-            const qrX = W - P - 20 - qrSize;
-            const qrY = infoY + INFO - 20 - qrSize;
+            const qrX = W - P - qrSize;
+            const qrY = infoY + P;
             if (qr) {
                 ctx.fillStyle = '#a4bb5b';
-                ctx.fillRect(qrX - 8, qrY - 8, qrSize + 16, qrSize + 16);
+                ctx.fillRect(qrX - 6, qrY - 6, qrSize + 12, qrSize + 12);
                 ctx.drawImage(qr, qrX, qrY, qrSize, qrSize);
             } else if (urlPosizione()) {
                 ctx.fillStyle = 'rgba(164,187,91,0.18)';
@@ -846,7 +785,7 @@
                 ctx.lineWidth = 2;
                 ctx.strokeRect(qrX, qrY, qrSize, qrSize);
                 ctx.fillStyle = '#a4bb5b';
-                ctx.font = '600 20px "Josefin Sans", sans-serif';
+                ctx.font = `600 ${Math.max(12, Math.round(W * 0.02))}px "Josefin Sans", sans-serif`;
                 ctx.textAlign = 'center';
                 ctx.fillText('QR', qrX + qrSize / 2, qrY + qrSize / 2 + 7);
                 ctx.textAlign = 'left';
@@ -857,7 +796,8 @@
             anteprima.height = H;
             document.getElementById('anteprimaBox').hidden = false;
             document.getElementById('condividiOverlay').hidden = false;
-            document.getElementById('commento').hidden = false;
+            document.getElementById('commento').hidden = true;
+            document.getElementById('cameraBox').classList.add('foto-fatta');
             anteprima.getContext('2d').drawImage(out, 0, 0);
 
             out.toBlob(blob => {
