@@ -185,13 +185,14 @@
             display: inline-flex;
             flex-direction: column;
             align-items: center;
-            gap: 6px;
+            gap: 4px;
             text-decoration: none;
             background: rgba(30,74,42,0.92);
             border: 2px solid #a4bb5b;
             border-radius: 12px;
             padding: 8px;
             box-shadow: 0 4px 18px rgba(0,0,0,0.35);
+            width: fit-content;
         }
         .qr-overlay img, .qr-overlay canvas {
             width: 72px;
@@ -204,11 +205,14 @@
         }
         .qr-overlay span {
             color: #d4e68a;
-            font-size: 0.62rem;
+            font-size: 0.5rem;
             font-weight: 700;
-            letter-spacing: 0.5px;
-            line-height: 1;
+            letter-spacing: 0.2px;
+            line-height: 1.1;
             text-align: center;
+            width: 72px;
+            max-width: 72px;
+            display: block;
         }
 
         .camera-box .camera-buttons .btn {
@@ -264,7 +268,7 @@
             width: 100%;
             height: 100%;
             object-fit: cover;
-            object-position: left bottom;
+            object-position: center center;
             border: 0;
             border-radius: 0;
             display: block;
@@ -360,6 +364,7 @@
             .camera-buttons { margin: 10px 0 0 10px; }
             .qr-overlay { margin: 10px 0 0 10px; }
             .qr-overlay img, .qr-overlay canvas { width: 60px; height: 60px; }
+            .qr-overlay span { width: 60px; max-width: 60px; font-size: 0.42rem; }
             .condividi-overlay { margin: 10px 10px 0 0; }
             .coord-manuali { margin: 6px 8px 8px; padding: 6px; gap: 0.4rem; }
             .coord-manuali input { width: min(140px, calc(50% - 0.4rem)); min-width: 90px; padding: 6px; }
