@@ -172,6 +172,42 @@
             flex-wrap: wrap;
         }
 
+        .qr-overlay {
+            grid-area: actions;
+            position: relative;
+            margin: 14px 0 0 14px;
+            z-index: 7;
+            align-self: start;
+            justify-self: start;
+        }
+        .qr-overlay[hidden] { display: none; }
+        .qr-overlay a {
+            display: inline-flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+            text-decoration: none;
+            background: rgba(30,74,42,0.92);
+            border: 2px solid #a4bb5b;
+            border-radius: 12px;
+            padding: 8px;
+            box-shadow: 0 4px 18px rgba(0,0,0,0.35);
+        }
+        .qr-overlay img, .qr-overlay canvas {
+            width: 72px;
+            height: 72px;
+            display: block;
+            background: #a4bb5b;
+        }
+        .qr-overlay span {
+            color: #d4e68a;
+            font-size: 0.62rem;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+            line-height: 1;
+            text-align: center;
+        }
+
         .camera-box .camera-buttons .btn {
             background: rgba(30,74,42,0.78);
             border-color: #a4bb5b;
@@ -317,6 +353,8 @@
             header { padding: 0.8rem 0.8rem; }
             .btn { font-size: 0.8rem; padding: 0.55rem 0.6rem; }
             .camera-buttons { margin: 10px 0 0 10px; }
+            .qr-overlay { margin: 10px 0 0 10px; }
+            .qr-overlay img, .qr-overlay canvas { width: 60px; height: 60px; }
             .condividi-overlay { margin: 10px 10px 0 0; }
             .coord-manuali { margin: 6px 8px 8px; padding: 6px; gap: 0.4rem; }
             .coord-manuali input { width: min(140px, calc(50% - 0.4rem)); min-width: 90px; padding: 6px; }
@@ -361,6 +399,13 @@
                 <button type="button" class="btn" id="btnPosizione" onclick="richiediPosizione(true)" aria-label="Posizione" title="Posizione">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
                 </button>
+            </div>
+
+            <div class="qr-overlay" id="qrOverlay" hidden>
+                <a id="qrLink" href="#" target="_blank" rel="noopener" aria-label="Apri su Google Maps" title="Apri su Google Maps">
+                    <img id="qrImg" alt="QR Google Maps">
+                    <span>GOOGLE MAPS</span>
+                </a>
             </div>
 
             <p class="stato" id="stato" hidden></p>
@@ -497,7 +542,9 @@
                 video.srcObject = stream;
                 document.getElementById('cameraVista').hidden = false;
                 document.getElementById('cameraBox').classList.add('attiva');
-                // il pulsante posizione resta visibile; nessun pulsante fotocamera
+                // durante fotocamera: mostra posizione, nascondi QR
+                document.getElementById('cameraButtons').hidden = false;
+                document.getElementById('qrOverlay').hidden = true;
                 document.getElementById('commento').hidden = true;
                 document.getElementById('condividiOverlay').hidden = true;
                 document.getElementById('tapHint').hidden = false;
@@ -516,7 +563,6 @@
             document.getElementById('cameraVista').hidden = true;
             document.getElementById('cameraBox').classList.remove('attiva');
             video.srcObject = null;
-            document.getElementById('cameraButtons').hidden = true;
             document.getElementById('tapHint').hidden = true;
         }
 
@@ -532,6 +578,7 @@
             fermaCamera();
             document.getElementById('cameraVista').hidden = true;
             document.getElementById('cameraButtons').hidden = true;
+            document.getElementById('qrOverlay').hidden = true;
             const commento = prompt('Scrivi un commento (opzionale):', document.getElementById('commento').value || '');
             if (commento !== null) document.getElementById('commento').value = commento.trim();
             generaFrame();
@@ -703,12 +750,47 @@
             }
         }
 
+        async function aggiornaQrOverlay() {
+            const overlay = document.getElementById('qrOverlay');
+            const img = document.getElementById('qrImg');
+            const link = document.getElementById('qrLink');
+            const url = urlPosizione();
+            if (!fotoOriginale) {
+                overlay.hidden = true;
+                return;
+            }
+            const qr = await creaQrCode();
+            if (!url && !qr) {
+                overlay.hidden = true;
+                return;
+            }
+            if (qr && qr.toDataURL) {
+                img.src = qr.toDataURL('image/png');
+                img.style.display = 'block';
+            } else {
+                img.removeAttribute('src');
+                img.style.display = 'none';
+            }
+            if (url) {
+                link.href = url;
+                link.onclick = null;
+                link.style.pointerEvents = 'auto';
+            } else {
+                link.removeAttribute('href');
+                link.onclick = (e) => e.preventDefault();
+                link.style.pointerEvents = 'none';
+            }
+            overlay.hidden = false;
+        }
+
         async function generaFrame() {
             if (!fotoOriginale) {
                 document.getElementById('anteprimaBox').hidden = true;
                 document.getElementById('condividiOverlay').hidden = true;
                 document.getElementById('commento').hidden = true;
                 document.getElementById('cameraBox').classList.remove('foto-fatta');
+                document.getElementById('qrOverlay').hidden = true;
+                document.getElementById('cameraButtons').hidden = false;
                 fotoBlob = null;
                 return;
             }
@@ -733,21 +815,9 @@
             ctx.fillRect(0, infoY, W, INFO);
 
             // dimensioni scalate alla striscia (niente esce fuori)
-            const mapSize = Math.max(64, Math.min(innerH, Math.round(W * 0.22)));
-            const qrSize = Math.max(56, Math.min(innerH, Math.round(W * 0.16)));
+            const mapSize = Math.max(64, Math.min(innerH, Math.round(W * 0.20)));
             const mappa = await creaMappa();
-            const mx = P;
-            const my = H - P - mapSize;
-            ctx.drawImage(mappa, mx, my, mapSize, mapSize);
-            ctx.strokeStyle = '#a4bb5b';
-            ctx.lineWidth = Math.max(2, Math.round(W * 0.0025));
-            ctx.strokeRect(mx, my, mapSize, mapSize);
 
-            const tx = mx + mapSize + P;
-            const qrX = W - P - qrSize;
-            const qrY = H - P - qrSize; // QR in basso all'immagine
-            const maxTextWBottom = Math.max(70, qrX - P - tx);
-            const maxTextWTop = Math.max(70, W - tx - P);
             const commento = (document.getElementById('commento').value || '').trim() || '(nessun commento)';
             const data = (oraScatto || new Date()).toLocaleDateString('it-IT');
             const ora = testoOraScatto();
@@ -761,58 +831,72 @@
             const addrFont = Math.max(10, Math.round(smallLine * 0.86));
             const approxFont = Math.max(9, Math.round(smallLine * 0.76));
 
+            // Testo centrato nella schermata; mappa a sinistra del testo
+            const gap = P;
+            const maxTextW = Math.max(120, Math.min(Math.round(W * 0.52), W - P * 2 - mapSize - gap));
+            ctx.font = `700 ${commentFont}px "Josefin Sans", sans-serif`;
+            const righeTutte = righeTesto(ctx, commento, maxTextW);
+            const righe = righeTutte.slice(0, 2);
+            ctx.font = `600 ${addrFont}px "Josefin Sans", sans-serif`;
+            const rigaInd1 = (indirizzo && indirizzo.riga1) ? indirizzo.riga1 : 'Indirizzo non disponibile';
+            const rigaInd2 = (indirizzo && indirizzo.riga2) ? indirizzo.riga2 : (lat !== null ? `${lat.toFixed(5)}, ${lon.toFixed(5)}` : '');
+            const ind1 = righeTesto(ctx, rigaInd1, maxTextW).slice(0, 1)[0] || rigaInd1;
+            const ind2 = rigaInd2 ? (righeTesto(ctx, rigaInd2, maxTextW).slice(0, 1)[0] || rigaInd2) : '';
+            ctx.font = `italic 400 ${approxFont}px "Josefin Sans", sans-serif`;
+            const approxTxt = righeTesto(ctx, 'POSIZIONE APPROSSIMATA', maxTextW).slice(0,1)[0] || 'POSIZIONE APPROSSIMATA';
+            ctx.font = `600 ${addrFont}px "Josefin Sans", sans-serif`;
+            const dataTxt = righeTesto(ctx, dataOra, maxTextW).slice(0,1)[0] || dataOra;
+
+            let textBlockW = 0;
+            ctx.font = `700 ${commentFont}px "Josefin Sans", sans-serif`;
+            righe.forEach(r => { textBlockW = Math.max(textBlockW, ctx.measureText(r).width); });
+            ctx.font = `italic 400 ${approxFont}px "Josefin Sans", sans-serif`;
+            textBlockW = Math.max(textBlockW, ctx.measureText(approxTxt).width);
+            ctx.font = `600 ${addrFont}px "Josefin Sans", sans-serif`;
+            textBlockW = Math.max(textBlockW, ctx.measureText(ind1).width);
+            if (ind2) textBlockW = Math.max(textBlockW, ctx.measureText(ind2).width);
+            textBlockW = Math.max(textBlockW, ctx.measureText(dataTxt).width);
+            textBlockW = Math.min(textBlockW, maxTextW);
+
+            const groupW = mapSize + gap + textBlockW;
+            const groupX = Math.max(P, Math.round((W - groupW) / 2));
+            const mx = groupX;
+            const my = H - P - mapSize;
+            const tx = mx + mapSize + gap;
+
+            ctx.drawImage(mappa, mx, my, mapSize, mapSize);
+            ctx.strokeStyle = '#a4bb5b';
+            ctx.lineWidth = Math.max(2, Math.round(W * 0.0025));
+            ctx.strokeRect(mx, my, mapSize, mapSize);
+
             ctx.textAlign = 'left';
             ctx.fillStyle = '#ffffff';
             ctx.font = `700 ${commentFont}px "Josefin Sans", sans-serif`;
-            const righeTutte = righeTesto(ctx, commento, maxTextWTop);
-            const righe = righeTutte.slice(0, 2);
             const commentoY = infoY + P + lineH;
             righe.forEach((riga, i) => {
                 ctx.fillText(riga, tx, commentoY + i * lineH);
             });
             if (righeTutte.length > 2) {
                 const ultima = righe[1] || '';
-                ctx.fillText(righeTesto(ctx, ultima + '…', maxTextWTop)[0] || ultima, tx, commentoY + lineH);
+                ctx.fillText(righeTesto(ctx, ultima + '…', maxTextW)[0] || ultima, tx, commentoY + lineH);
             }
 
             // blocco basso (ancorato al fondo): entra sempre nella striscia
             const approxY = H - P - (smallLine * 3);
             ctx.fillStyle = '#ffffff';
             ctx.font = `italic 400 ${approxFont}px "Josefin Sans", sans-serif`;
-            ctx.fillText(righeTesto(ctx, 'POSIZIONE APPROSSIMATA', maxTextWBottom).slice(0,1)[0] || 'POSIZIONE APPROSSIMATA', tx, approxY);
+            ctx.fillText(approxTxt, tx, approxY);
 
             ctx.fillStyle = '#d4e68a';
             ctx.font = `600 ${addrFont}px "Josefin Sans", sans-serif`;
-            const rigaInd1 = (indirizzo && indirizzo.riga1) ? indirizzo.riga1 : 'Indirizzo non disponibile';
-            const rigaInd2 = (indirizzo && indirizzo.riga2) ? indirizzo.riga2 : (lat !== null ? `${lat.toFixed(5)}, ${lon.toFixed(5)}` : '');
             const addrY = approxY + smallLine;
-            const ind1 = righeTesto(ctx, rigaInd1, maxTextWBottom).slice(0, 1)[0] || rigaInd1;
             ctx.fillText(ind1, tx, addrY);
-            const ind2 = rigaInd2 ? (righeTesto(ctx, rigaInd2, maxTextWBottom).slice(0, 1)[0] || rigaInd2) : '';
             if (ind2) ctx.fillText(ind2, tx, addrY + smallLine);
 
             // data e ora: stesso stile del testo della via
             ctx.fillStyle = '#d4e68a';
             ctx.font = `600 ${addrFont}px "Josefin Sans", sans-serif`;
-            ctx.fillText(righeTesto(ctx, dataOra, maxTextWBottom).slice(0,1)[0] || dataOra, tx, H - P);
-
-            const qr = await creaQrCode();
-            if (qr) {
-                ctx.fillStyle = '#a4bb5b';
-                ctx.fillRect(qrX - 4, qrY - 4, qrSize + 8, qrSize + 8);
-                ctx.drawImage(qr, qrX, qrY, qrSize, qrSize);
-            } else if (urlPosizione()) {
-                ctx.fillStyle = 'rgba(164,187,91,0.18)';
-                ctx.fillRect(qrX, qrY, qrSize, qrSize);
-                ctx.strokeStyle = '#a4bb5b';
-                ctx.lineWidth = 2;
-                ctx.strokeRect(qrX, qrY, qrSize, qrSize);
-                ctx.fillStyle = '#a4bb5b';
-                ctx.font = `600 ${Math.max(10, Math.round(W * 0.016))}px "Josefin Sans", sans-serif`;
-                ctx.textAlign = 'center';
-                ctx.fillText('QR', qrX + qrSize / 2, qrY + qrSize / 2 + 6);
-                ctx.textAlign = 'left';
-            }
+            ctx.fillText(dataTxt, tx, H - P);
 
             outputCanvas = out;
             anteprima.width = W;
@@ -821,7 +905,9 @@
             document.getElementById('condividiOverlay').hidden = false;
             document.getElementById('commento').hidden = true;
             document.getElementById('cameraBox').classList.add('foto-fatta');
+            document.getElementById('cameraButtons').hidden = true;
             anteprima.getContext('2d').drawImage(out, 0, 0);
+            await aggiornaQrOverlay();
 
             out.toBlob(blob => {
                 fotoBlob = blob;
