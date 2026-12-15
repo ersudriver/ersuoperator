@@ -543,8 +543,8 @@
                 document.getElementById('cameraVista').hidden = false;
                 document.getElementById('cameraBox').classList.add('attiva');
                 // durante fotocamera: mostra posizione, nascondi QR
-                document.getElementById('cameraButtons').hidden = false;
-                document.getElementById('qrOverlay').hidden = true;
+                document.getElementById('cameraButtons').hidden = !!fotoOriginale;
+                document.getElementById('qrOverlay').hidden = !fotoOriginale;
                 document.getElementById('commento').hidden = true;
                 document.getElementById('condividiOverlay').hidden = true;
                 document.getElementById('tapHint').hidden = false;
@@ -577,7 +577,7 @@
             document.getElementById('tapHint').hidden = true;
             fermaCamera();
             document.getElementById('cameraVista').hidden = true;
-            document.getElementById('cameraButtons').hidden = true;
+            document.getElementById('cameraButtons').hidden = true; // togli posizione dopo scatto
             document.getElementById('qrOverlay').hidden = true;
             const commento = prompt('Scrivi un commento (opzionale):', document.getElementById('commento').value || '');
             if (commento !== null) document.getElementById('commento').value = commento.trim();
@@ -814,8 +814,8 @@
             ctx.fillStyle = 'rgba(30,74,42,0.72)';
             ctx.fillRect(0, infoY, W, INFO);
 
-            // dimensioni scalate alla striscia (niente esce fuori)
-            const mapSize = Math.max(64, Math.min(innerH, Math.round(W * 0.20)));
+            // mappa alta come la striscia, allineata a sinistra dello schermo
+            const mapSize = INFO;
             const mappa = await creaMappa();
 
             const commento = (document.getElementById('commento').value || '').trim() || '(nessun commento)';
@@ -831,9 +831,13 @@
             const addrFont = Math.max(10, Math.round(smallLine * 0.86));
             const approxFont = Math.max(9, Math.round(smallLine * 0.76));
 
-            // Testo centrato nella schermata; mappa a sinistra del testo
+            // Testo a sinistra, subito dopo la mappa (stessa distanza di prima)
             const gap = P;
-            const maxTextW = Math.max(120, Math.min(Math.round(W * 0.52), W - P * 2 - mapSize - gap));
+            const mx = 0;
+            const my = infoY;
+            const tx = mx + mapSize + gap;
+            const maxTextW = Math.max(70, W - tx - P);
+
             ctx.font = `700 ${commentFont}px "Josefin Sans", sans-serif`;
             const righeTutte = righeTesto(ctx, commento, maxTextW);
             const righe = righeTutte.slice(0, 2);
@@ -846,23 +850,6 @@
             const approxTxt = righeTesto(ctx, 'POSIZIONE APPROSSIMATA', maxTextW).slice(0,1)[0] || 'POSIZIONE APPROSSIMATA';
             ctx.font = `600 ${addrFont}px "Josefin Sans", sans-serif`;
             const dataTxt = righeTesto(ctx, dataOra, maxTextW).slice(0,1)[0] || dataOra;
-
-            let textBlockW = 0;
-            ctx.font = `700 ${commentFont}px "Josefin Sans", sans-serif`;
-            righe.forEach(r => { textBlockW = Math.max(textBlockW, ctx.measureText(r).width); });
-            ctx.font = `italic 400 ${approxFont}px "Josefin Sans", sans-serif`;
-            textBlockW = Math.max(textBlockW, ctx.measureText(approxTxt).width);
-            ctx.font = `600 ${addrFont}px "Josefin Sans", sans-serif`;
-            textBlockW = Math.max(textBlockW, ctx.measureText(ind1).width);
-            if (ind2) textBlockW = Math.max(textBlockW, ctx.measureText(ind2).width);
-            textBlockW = Math.max(textBlockW, ctx.measureText(dataTxt).width);
-            textBlockW = Math.min(textBlockW, maxTextW);
-
-            const groupW = mapSize + gap + textBlockW;
-            const groupX = Math.max(P, Math.round((W - groupW) / 2));
-            const mx = groupX;
-            const my = H - P - mapSize;
-            const tx = mx + mapSize + gap;
 
             ctx.drawImage(mappa, mx, my, mapSize, mapSize);
             ctx.strokeStyle = '#a4bb5b';
