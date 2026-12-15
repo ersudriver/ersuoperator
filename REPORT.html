@@ -716,12 +716,10 @@
             // stessa proporzione della foto/fotocamera
             const W = fotoOriginale.width;
             const H = fotoOriginale.height;
-            const P = Math.max(14, Math.round(W * 0.02));
-            // altezza striscia info variabile: si adatta allo schermo/proporzioni per non far uscire nulla
-            const screenRatio = (window.innerHeight || H) / (window.innerWidth || W);
-            const photoRatio = H / W;
-            const ratioFactor = Math.max(0.24, Math.min(0.38, screenRatio * 0.18 + 0.06));
-            const INFO = Math.round(Math.max(H * ratioFactor, Math.min(H * 0.42, W * 0.42)));
+            // striscia info più bassa; tutti gli elementi vengono scalati in base ad essa
+            const INFO = Math.round(Math.max(H * 0.16, Math.min(H * 0.24, W * 0.28)));
+            const P = Math.max(10, Math.round(INFO * 0.06));
+            const innerH = INFO - P * 2;
 
             const out = document.createElement('canvas');
             out.width = W;
@@ -734,33 +732,38 @@
             ctx.fillStyle = 'rgba(30,74,42,0.72)';
             ctx.fillRect(0, infoY, W, INFO);
 
-            const mapSize = Math.max(90, Math.min(MAP_SIZE, Math.round(INFO * 0.62), Math.round(W * 0.28), INFO - P * 2));
+            // dimensioni scalate alla striscia (niente esce fuori)
+            const mapSize = Math.max(64, Math.min(innerH, Math.round(W * 0.22)));
+            const qrSize = Math.max(56, Math.min(innerH, Math.round(W * 0.16)));
             const mappa = await creaMappa();
             const mx = P;
             const my = H - P - mapSize;
             ctx.drawImage(mappa, mx, my, mapSize, mapSize);
             ctx.strokeStyle = '#a4bb5b';
-            ctx.lineWidth = Math.max(2, Math.round(W * 0.003));
+            ctx.lineWidth = Math.max(2, Math.round(W * 0.0025));
             ctx.strokeRect(mx, my, mapSize, mapSize);
 
-            const qrSize = Math.max(72, Math.min(150, Math.round(INFO * 0.30), Math.round(W * 0.20), INFO - P * 2));
-            const gapQr = P;
             const tx = mx + mapSize + P;
             const qrX = W - P - qrSize;
             const qrY = H - P - qrSize; // QR in basso all'immagine
-            // testo in basso (indirizzo/data) deve evitare il QR; il commento sta in alto
-            const maxTextWBottom = Math.max(80, qrX - gapQr - tx);
-            const maxTextWTop = Math.max(80, W - tx - P);
+            const maxTextWBottom = Math.max(70, qrX - P - tx);
+            const maxTextWTop = Math.max(70, W - tx - P);
             const commento = (document.getElementById('commento').value || '').trim() || '(nessun commento)';
             const data = (oraScatto || new Date()).toLocaleDateString('it-IT');
             const ora = testoOraScatto();
             const dataOra = ora ? `${data} ${ora}` : data;
             const indirizzo = await ottieniIndirizzo();
 
+            // Tipografia scalata all'altezza disponibile (con margine per non sovrapporsi)
+            const smallLine = Math.max(10, Math.floor(innerH / 6.4));
+            const lineH = Math.max(12, Math.floor(innerH / 4.8));
+            const commentFont = Math.max(13, Math.round(lineH * 0.82));
+            const addrFont = Math.max(10, Math.round(smallLine * 0.86));
+            const approxFont = Math.max(9, Math.round(smallLine * 0.76));
+
             ctx.textAlign = 'left';
             ctx.fillStyle = '#ffffff';
-            ctx.font = `700 ${Math.max(18, Math.round(W * 0.034))}px "Josefin Sans", sans-serif`;
-            const lineH = Math.max(22, Math.round(W * 0.042));
+            ctx.font = `700 ${commentFont}px "Josefin Sans", sans-serif`;
             const righeTutte = righeTesto(ctx, commento, maxTextWTop);
             const righe = righeTutte.slice(0, 2);
             const commentoY = infoY + P + lineH;
@@ -768,18 +771,18 @@
                 ctx.fillText(riga, tx, commentoY + i * lineH);
             });
             if (righeTutte.length > 2) {
-                ctx.fillText('…', tx + ctx.measureText(righe[1]).width + 8, commentoY + 1 * lineH);
+                const ultima = righe[1] || '';
+                ctx.fillText(righeTesto(ctx, ultima + '…', maxTextWTop)[0] || ultima, tx, commentoY + lineH);
             }
 
-            // blocco posizione/data in basso, largo solo fino al QR
-            const smallLine = Math.max(16, Math.round(W * 0.026));
-            ctx.fillStyle = '#ffffff';
-            ctx.font = `italic 400 ${Math.max(11, Math.round(W * 0.017))}px "Josefin Sans", sans-serif`;
+            // blocco basso (ancorato al fondo): entra sempre nella striscia
             const approxY = H - P - (smallLine * 3);
+            ctx.fillStyle = '#ffffff';
+            ctx.font = `italic 400 ${approxFont}px "Josefin Sans", sans-serif`;
             ctx.fillText(righeTesto(ctx, 'POSIZIONE APPROSSIMATA', maxTextWBottom).slice(0,1)[0] || 'POSIZIONE APPROSSIMATA', tx, approxY);
 
             ctx.fillStyle = '#d4e68a';
-            ctx.font = `600 ${Math.max(13, Math.round(W * 0.022))}px "Josefin Sans", sans-serif`;
+            ctx.font = `600 ${addrFont}px "Josefin Sans", sans-serif`;
             const rigaInd1 = (indirizzo && indirizzo.riga1) ? indirizzo.riga1 : 'Indirizzo non disponibile';
             const rigaInd2 = (indirizzo && indirizzo.riga2) ? indirizzo.riga2 : (lat !== null ? `${lat.toFixed(5)}, ${lon.toFixed(5)}` : '');
             const addrY = approxY + smallLine;
@@ -790,13 +793,13 @@
 
             // data e ora: stesso stile del testo della via
             ctx.fillStyle = '#d4e68a';
-            ctx.font = `600 ${Math.max(13, Math.round(W * 0.022))}px "Josefin Sans", sans-serif`;
-            ctx.fillText(dataOra, tx, H - P);
+            ctx.font = `600 ${addrFont}px "Josefin Sans", sans-serif`;
+            ctx.fillText(righeTesto(ctx, dataOra, maxTextWBottom).slice(0,1)[0] || dataOra, tx, H - P);
 
             const qr = await creaQrCode();
             if (qr) {
                 ctx.fillStyle = '#a4bb5b';
-                ctx.fillRect(qrX - 6, qrY - 6, qrSize + 12, qrSize + 12);
+                ctx.fillRect(qrX - 4, qrY - 4, qrSize + 8, qrSize + 8);
                 ctx.drawImage(qr, qrX, qrY, qrSize, qrSize);
             } else if (urlPosizione()) {
                 ctx.fillStyle = 'rgba(164,187,91,0.18)';
@@ -805,9 +808,9 @@
                 ctx.lineWidth = 2;
                 ctx.strokeRect(qrX, qrY, qrSize, qrSize);
                 ctx.fillStyle = '#a4bb5b';
-                ctx.font = `600 ${Math.max(12, Math.round(W * 0.02))}px "Josefin Sans", sans-serif`;
+                ctx.font = `600 ${Math.max(10, Math.round(W * 0.016))}px "Josefin Sans", sans-serif`;
                 ctx.textAlign = 'center';
-                ctx.fillText('QR', qrX + qrSize / 2, qrY + qrSize / 2 + 7);
+                ctx.fillText('QR', qrX + qrSize / 2, qrY + qrSize / 2 + 6);
                 ctx.textAlign = 'left';
             }
 
