@@ -200,6 +200,7 @@
             background: #a4bb5b;
             border: 3px solid #d4e68a;
             border-radius: 4px;
+            box-sizing: border-box;
         }
         .qr-overlay span {
             color: #d4e68a;
@@ -263,7 +264,7 @@
             width: 100%;
             height: 100%;
             object-fit: cover;
-            object-position: center bottom;
+            object-position: left bottom;
             border: 0;
             border-radius: 0;
             display: block;
@@ -300,7 +301,8 @@
         .condividi-overlay .btn:hover { background: #1e4a2a; color: #ffffff; }
 
         .camera-box.foto-fatta .commento-overlay { display: none !important; }
-        .camera-box.foto-fatta #cameraButtons { display: none !important; }
+        .camera-box.foto-fatta #cameraButtons,
+        .camera-box.foto-fatta #btnPosizione { display: none !important; }
         .commento-overlay::placeholder { color: rgba(255,255,255,0.85); text-align: center; }
         .commento-overlay::placeholder { color: rgba(255,255,255,0.8); }
         .commento-overlay[hidden] { display: none; }
@@ -835,8 +837,8 @@
             const addrFont = Math.max(10, Math.round(smallLine * 0.86));
             const approxFont = Math.max(9, Math.round(smallLine * 0.76));
 
-            // Mappa sul bordo sinistro dello schermo; testo subito dopo la mappa
-            const gap = P;
+            // Mappa sul bordo sinistro dello schermo; testo spostato più a destra
+            const gap = P * 2;
             const mx = 0;
             const my = infoY;
             const tx = mx + mapSize + gap;
