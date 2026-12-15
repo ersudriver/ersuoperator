@@ -835,9 +835,9 @@
             const addrFont = Math.max(10, Math.round(smallLine * 0.86));
             const approxFont = Math.max(9, Math.round(smallLine * 0.76));
 
-            // Testo a sinistra, subito dopo la mappa (stessa distanza di prima), spostati più a destra
+            // Mappa sul bordo sinistro dello schermo; testo subito dopo la mappa
             const gap = P;
-            const mx = P + Math.round(W * 0.10);
+            const mx = 0;
             const my = infoY;
             const tx = mx + mapSize + gap;
             const maxTextW = Math.max(70, W - tx - P);
