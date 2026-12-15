@@ -298,6 +298,7 @@
         .condividi-overlay .btn:hover { background: #1e4a2a; color: #ffffff; }
 
         .camera-box.foto-fatta .commento-overlay { display: none !important; }
+        .camera-box.foto-fatta #cameraButtons { display: none !important; }
         .commento-overlay::placeholder { color: rgba(255,255,255,0.85); text-align: center; }
         .commento-overlay::placeholder { color: rgba(255,255,255,0.8); }
         .commento-overlay[hidden] { display: none; }
@@ -542,16 +543,19 @@
                 video.srcObject = stream;
                 document.getElementById('cameraVista').hidden = false;
                 document.getElementById('cameraBox').classList.add('attiva');
-                // durante fotocamera: mostra posizione, nascondi QR
+                // durante fotocamera: mostra posizione, nascondi QR (ma se foto già scattata resta nascosta)
                 document.getElementById('cameraButtons').hidden = !!fotoOriginale;
+                document.getElementById('btnPosizione').hidden = !!fotoOriginale;
                 document.getElementById('qrOverlay').hidden = !fotoOriginale;
                 document.getElementById('commento').hidden = true;
                 document.getElementById('condividiOverlay').hidden = true;
                 document.getElementById('tapHint').hidden = false;
                 stato.hidden = true;
                 stato.textContent = '';
+                aggiornaVisibilitaControlli();
             } catch (e) {
                 // permesso negato o fotocamera non disponibile
+                aggiornaVisibilitaControlli();
             }
         }
 
@@ -577,8 +581,7 @@
             document.getElementById('tapHint').hidden = true;
             fermaCamera();
             document.getElementById('cameraVista').hidden = true;
-            document.getElementById('cameraButtons').hidden = true; // togli posizione dopo scatto
-            document.getElementById('qrOverlay').hidden = true;
+            aggiornaVisibilitaControlli();
             const commento = prompt('Scrivi un commento (opzionale):', document.getElementById('commento').value || '');
             if (commento !== null) document.getElementById('commento').value = commento.trim();
             generaFrame();
@@ -754,33 +757,30 @@
             const overlay = document.getElementById('qrOverlay');
             const img = document.getElementById('qrImg');
             const link = document.getElementById('qrLink');
-            const url = urlPosizione();
-            if (!fotoOriginale) {
-                overlay.hidden = true;
-                return;
-            }
-            const qr = await creaQrCode();
-            if (!url && !qr) {
-                overlay.hidden = true;
-                return;
-            }
-            if (qr && qr.toDataURL) {
-                img.src = qr.toDataURL('image/png');
-                img.style.display = 'block';
-            } else {
-                img.removeAttribute('src');
-                img.style.display = 'none';
-            }
-            if (url) {
-                link.href = url;
+            const url = urlPosizione() || 'https://ersudriver.github.io/ersuoperator/REPORT';
+            // mostra sempre QR dopo la foto
+            img.removeAttribute('crossOrigin');
+            img.src = `https://api.qrserver.com/v1/create-qr-code/?size=160x160&margin=0&color=1e4a2a&bgcolor=a4bb5b&data=${encodeURIComponent(url)}`;
+            img.style.display = 'block';
+            img.alt = 'QR Google Maps';
+            link.href = urlPosizione() || '#';
+            if (urlPosizione()) {
                 link.onclick = null;
                 link.style.pointerEvents = 'auto';
             } else {
-                link.removeAttribute('href');
                 link.onclick = (e) => e.preventDefault();
                 link.style.pointerEvents = 'none';
             }
-            overlay.hidden = false;
+            overlay.hidden = !fotoOriginale;
+        }
+
+        function aggiornaVisibilitaControlli() {
+            const fotoFatta = !!fotoOriginale;
+            document.getElementById('cameraButtons').hidden = fotoFatta;
+            const btnPos = document.getElementById('btnPosizione');
+            if (btnPos) btnPos.hidden = fotoFatta;
+            const qrOverlay = document.getElementById('qrOverlay');
+            if (qrOverlay) qrOverlay.hidden = !fotoFatta;
         }
 
         async function generaFrame() {
@@ -791,10 +791,12 @@
                 document.getElementById('cameraBox').classList.remove('foto-fatta');
                 document.getElementById('qrOverlay').hidden = true;
                 document.getElementById('cameraButtons').hidden = false;
+                document.getElementById('btnPosizione').hidden = false;
                 fotoBlob = null;
                 return;
             }
 
+            aggiornaVisibilitaControlli();
             // stessa proporzione della foto/fotocamera
             const W = fotoOriginale.width;
             const H = fotoOriginale.height;
@@ -814,7 +816,7 @@
             ctx.fillStyle = 'rgba(30,74,42,0.72)';
             ctx.fillRect(0, infoY, W, INFO);
 
-            // mappa alta come la striscia, allineata a sinistra dello schermo
+            // mappa alta come la striscia, allineata a sinistra ma dentro la schermata
             const mapSize = INFO;
             const mappa = await creaMappa();
 
@@ -831,9 +833,9 @@
             const addrFont = Math.max(10, Math.round(smallLine * 0.86));
             const approxFont = Math.max(9, Math.round(smallLine * 0.76));
 
-            // Testo a sinistra, subito dopo la mappa (stessa distanza di prima)
+            // Testo a sinistra, subito dopo la mappa (stessa distanza di prima), spostati a destra
             const gap = P;
-            const mx = 0;
+            const mx = P;
             const my = infoY;
             const tx = mx + mapSize + gap;
             const maxTextW = Math.max(70, W - tx - P);
@@ -893,8 +895,10 @@
             document.getElementById('commento').hidden = true;
             document.getElementById('cameraBox').classList.add('foto-fatta');
             document.getElementById('cameraButtons').hidden = true;
+            document.getElementById('btnPosizione').hidden = true;
             anteprima.getContext('2d').drawImage(out, 0, 0);
             await aggiornaQrOverlay();
+            aggiornaVisibilitaControlli();
 
             out.toBlob(blob => {
                 fotoBlob = blob;
