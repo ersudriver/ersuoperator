@@ -199,7 +199,7 @@
             height: 72px;
             display: block;
             background: #a4bb5b;
-            border: 3px solid #d4e68a;
+            border: 3px solid #ffffff;
             border-radius: 4px;
             box-sizing: border-box;
         }
@@ -488,12 +488,12 @@
             }
         }
 
-        function messaggio() {
+                function messaggio() {
             const posizione = urlPosizione() || 'non disponibile';
             const commento = document.getElementById('commento').value.trim() || '(nessun commento)';
             const ora = testoOraScatto();
             const rigaOra = ora ? `\n⌚ ${ora}` : '';
-            return `📍 POSIZIONE: ${posizione}\n💬 ${commento}${rigaOra}\n🔗 https://ersudriver.github.io/ersuoperator/REPORT`;
+            return `⚠ SEGNALAZIONE\n📍 POSIZIONE: ${posizione}\n💬 ${commento}${rigaOra}\n🔗 https://ersudriver.github.io/ersuoperator/REPORT`;
         }
 
         function richiediPosizione(manuale = false) {
