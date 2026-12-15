@@ -122,12 +122,12 @@
             background: #1e4a2a;
             overflow: hidden;
             display: grid;
-            grid-template-columns: 1fr auto;
+            grid-template-columns: auto 1fr auto;
             grid-template-rows: auto 1fr auto;
             grid-template-areas:
-                "actions share"
-                ". ."
-                "coords coords";
+                "actions . share"
+                ". . ."
+                "coords coords coords";
             align-items: start;
         }
 
@@ -235,7 +235,6 @@
         .condividi-overlay .btn:hover { background: #1e4a2a; color: #ffffff; }
 
         .camera-box.foto-fatta .commento-overlay { display: none !important; }
-        .camera-box.attiva #cameraButtons { display: none !important; }
         .commento-overlay::placeholder { color: rgba(255,255,255,0.85); text-align: center; }
         .commento-overlay::placeholder { color: rgba(255,255,255,0.8); }
         .commento-overlay[hidden] { display: none; }
@@ -289,11 +288,10 @@
             header h1 { font-size: 2.5rem; }
             header { padding: 1.2rem; }
             .container { min-height: calc(100vh - 96px); }
-            .camera-box { min-height: calc(100vh - 96px); grid-template-columns: 60px 1fr 12px; }
+            .camera-box { min-height: calc(100vh - 96px); grid-template-columns: auto 1fr auto; }
             .btn { font-size: 0.8rem; padding: 0.55rem 0.6rem; }
-            .titolo-overlay { font-size: 1.1rem; margin: 16px 0 0; }
-            .commento-overlay { font-size: 1.05rem; width: calc(100% - 24px); margin: 8px auto 0; }
-            .camera-buttons { margin: 8px 10px 0; }
+            .camera-buttons { margin: 10px 0 0 10px; }
+            .condividi-overlay { margin: 10px 10px 0 0; }
             .coord-manuali { margin: 8px 10px 10px; }
         }
     </style>
@@ -331,9 +329,6 @@
             <textarea id="commento" class="commento-overlay" placeholder="Scrivi qui il commento..." oninput="generaFrame()" hidden></textarea>
 
             <div class="buttons camera-buttons" id="cameraButtons">
-                <button type="button" class="btn" id="btnCamera" onclick="gestisciFotocamera()" aria-label="Fotocamera" title="Fotocamera">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
-                </button>
                 <button type="button" class="btn" id="btnPosizione" onclick="richiediPosizione(true)" aria-label="Posizione" title="Posizione">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
                 </button>
@@ -473,13 +468,13 @@
                 video.srcObject = stream;
                 document.getElementById('cameraVista').hidden = false;
                 document.getElementById('cameraBox').classList.add('attiva');
-                document.getElementById('cameraButtons').hidden = true;
+                // il pulsante posizione resta visibile; nessun pulsante fotocamera
                 document.getElementById('commento').hidden = true;
                 document.getElementById('condividiOverlay').hidden = true;
                 stato.hidden = true;
                 stato.textContent = '';
             } catch (e) {
-                // permesso negato o fotocamera non disponibile: mantieni i pulsanti visibili
+                // permesso negato o fotocamera non disponibile
             }
         }
 
@@ -712,11 +707,14 @@
             ctx.lineWidth = Math.max(2, Math.round(W * 0.003));
             ctx.strokeRect(mx, my, mapSize, mapSize);
 
-            const qrSize = Math.max(90, Math.min(160, Math.round(INFO * 0.38)));
+            const qrSize = Math.max(90, Math.min(160, Math.round(INFO * 0.34)));
             const gapQr = P;
             const tx = mx + mapSize + P;
-            // reserve space for QR on the right so text never overlaps it
-            const maxTextW = Math.max(80, W - tx - qrSize - gapQr - P);
+            const qrX = W - P - qrSize;
+            const qrY = H - P - qrSize; // QR in basso all'immagine
+            // testo in basso (indirizzo/data) deve evitare il QR; il commento sta in alto
+            const maxTextWBottom = Math.max(80, qrX - gapQr - tx);
+            const maxTextWTop = Math.max(80, W - tx - P);
             const commento = (document.getElementById('commento').value || '').trim() || '(nessun commento)';
             const data = (oraScatto || new Date()).toLocaleDateString('it-IT');
             const indirizzo = await ottieniIndirizzo();
@@ -725,7 +723,7 @@
             ctx.fillStyle = '#ffffff';
             ctx.font = `700 ${Math.max(20, Math.round(W * 0.038))}px "Josefin Sans", sans-serif`;
             const lineH = Math.max(24, Math.round(W * 0.046));
-            const righeTutte = righeTesto(ctx, commento, maxTextW);
+            const righeTutte = righeTesto(ctx, commento, maxTextWTop);
             const righe = righeTutte.slice(0, 3);
             const commentoY = infoY + P + lineH;
             righe.forEach((riga, i) => {
@@ -735,29 +733,27 @@
                 ctx.fillText('…', tx + ctx.measureText(righe[2]).width + 8, commentoY + 2 * lineH);
             }
 
+            // blocco posizione/data in basso, largo solo fino al QR
+            ctx.fillStyle = '#ffffff';
+            ctx.font = `italic 400 ${Math.max(12, Math.round(W * 0.018))}px "Josefin Sans", sans-serif`;
+            const approxY = H - P - Math.max(18, Math.round(W * 0.03)) - Math.max(18, Math.round(W * 0.028)) - Math.max(16, Math.round(W * 0.024));
+            ctx.fillText('POSIZIONE APPROSSIMATA', tx, approxY);
+
             ctx.fillStyle = '#d4e68a';
             ctx.font = `600 ${Math.max(14, Math.round(W * 0.024))}px "Josefin Sans", sans-serif`;
             const rigaInd1 = (indirizzo && indirizzo.riga1) ? indirizzo.riga1 : 'Indirizzo non disponibile';
             const rigaInd2 = (indirizzo && indirizzo.riga2) ? indirizzo.riga2 : (lat !== null ? `${lat.toFixed(5)}, ${lon.toFixed(5)}` : '');
-            const approxY = infoY + INFO - Math.round(INFO * 0.34);
             const addrY = approxY + Math.max(18, Math.round(W * 0.028));
-            const ind1 = righeTesto(ctx, rigaInd1, maxTextW).slice(0, 1)[0] || rigaInd1;
+            const ind1 = righeTesto(ctx, rigaInd1, maxTextWBottom).slice(0, 1)[0] || rigaInd1;
             ctx.fillText(ind1, tx, addrY);
-            const ind2 = rigaInd2 ? (righeTesto(ctx, rigaInd2, maxTextW).slice(0, 1)[0] || rigaInd2) : '';
+            const ind2 = rigaInd2 ? (righeTesto(ctx, rigaInd2, maxTextWBottom).slice(0, 1)[0] || rigaInd2) : '';
             if (ind2) ctx.fillText(ind2, tx, addrY + Math.max(18, Math.round(W * 0.03)));
-
-            ctx.fillStyle = '#ffffff';
-            ctx.font = `italic 400 ${Math.max(12, Math.round(W * 0.018))}px "Josefin Sans", sans-serif`;
-            ctx.textAlign = 'left';
-            ctx.fillText('POSIZIONE APPROSSIMATA', tx, approxY);
 
             ctx.fillStyle = '#d4e68a';
             ctx.font = `700 ${Math.max(16, Math.round(W * 0.028))}px "Josefin Sans", sans-serif`;
-            ctx.fillText(data, tx, infoY + INFO - P);
+            ctx.fillText(data, tx, H - P);
 
             const qr = await creaQrCode();
-            const qrX = W - P - qrSize;
-            const qrY = infoY + P;
             if (qr) {
                 ctx.fillStyle = '#a4bb5b';
                 ctx.fillRect(qrX - 6, qrY - 6, qrSize + 12, qrSize + 12);
@@ -806,6 +802,7 @@
 
         richiediPosizione();
         generaFrame();
+        avviaCamera();
     </script>
 </body>
 </html>
